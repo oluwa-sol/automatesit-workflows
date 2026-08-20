@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ContractCheck | AI Contract Review</title>
+  <meta name="description" content="Upload any contract and get a professional risk analysis in under 60 seconds. Know what you're signing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── CONFIG ── Edit these for your brand ── */
+    :root {
+      --navy:        #1A3B7A;
+      --navy-dark:   #112659;
+      --navy-mid:    #224494;
+      --amber:       #B45309;
+      --amber-light: #D97706;
+      --bg:          #F7F9FC;
+      --surface:     #FFFFFF;
+      --surface-2:   #F1F5FB;
+      --border:      #CBD5E1;
+      --border-2:    #DDE3EE;
+      --text:        #0F172A;
+      --text-2:      #475569;
+      --text-3:      #94A3B8;
+      --high:        #DC2626;
+      --high-bg:     #FEF2F2;
+      --high-border: #FECACA;
+      --med:         #D97706;
+      --med-bg:      #FFFBEB;
+      --med-border:  #FDE68A;
+      --low:         #16A34A;
+      --low-bg:      #F0FDF4;
+      --low-border:  #BBF7D0;
+      --radius:      10px;
+      --shadow:      0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(15,23,42,.06);
+      --shadow-lg:   0 4px 8px rgba(0,0,0,.06), 0 16px 40px rgba(15,23,42,.10);
+      --font-serif:  'EB Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans:   'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono:   'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+
+    /* ── Dark mode ── */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:          #0C0F1A;
+        --surface:     #131929;
+        --surface-2:   #1B2235;
+        --border:      #1F2B45;
+        --border-2:    #293855;
+        --text:        #E2E8F4;
+        --text-2:      #7D8FAB;
+        --text-3:      #3D506E;
+        --high-bg:     #1C0A0A;
+        --high-border: #4B1515;
+        --med-bg:      #1A1100;
+        --med-border:  #4B3200;
+        --low-bg:      #061510;
+        --low-border:  #0F3D20;
+        --shadow:      0 1px 3px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+        --shadow-lg:   0 4px 8px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.4);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0C0F1A; --surface: #131929; --surface-2: #1B2235;
+      --border: #1F2B45; --border-2: #293855; --text: #E2E8F4;
+      --text-2: #7D8FAB; --text-3: #3D506E;
+      --high-bg: #1C0A0A; --high-border: #4B1515;
+      --med-bg: #1A1100; --med-border: #4B3200;
+      --low-bg: #061510; --low-border: #0F3D20;
+      --shadow: 0 1px 3px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.3);
+      --shadow-lg: 0 4px 8px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      line-height: 1.6;
+      min-height: 100dvh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 58px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+    }
+    .nav-logo {
+      width: 32px; height: 32px;
+      background: var(--navy); border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-wordmark {
+      font-family: var(--font-serif);
+      font-size: 18px; font-weight: 600;
+      letter-spacing: -.01em;
+      color: var(--text);
+    }
+    .nav-badge {
+      font-size: 10px; font-family: var(--font-mono);
+      letter-spacing: .06em; text-transform: uppercase;
+      background: color-mix(in srgb, var(--amber) 12%, transparent);
+      color: var(--amber);
+      border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent);
+      padding: 2px 7px; border-radius: 20px;
+    }
+    .nav-right {
+      font-size: 13px; color: var(--text-2);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--low); }
+
+    /* ── LAYOUT ── */
+    main { padding: 72px 20px 120px; }
+    .center { max-width: 620px; margin: 0 auto; }
+
+    /* ── HERO ── */
+    .hero { text-align: center; margin-bottom: 48px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-family: var(--font-mono);
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--navy); font-weight: 700; margin-bottom: 20px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .hero-eyebrow { color: #6B8FD4; }
+    }
+    :root[data-theme="dark"] .hero-eyebrow { color: #6B8FD4; }
+    .hero-eyebrow-line { width: 28px; height: 1px; background: currentColor; opacity: .5; }
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(36px, 6vw, 54px);
+      font-weight: 500; line-height: 1.15;
+      letter-spacing: -.02em;
+      color: var(--text);
+      margin-bottom: 18px;
+      text-wrap: balance;
+    }
+    .hero h1 em { font-style: italic; color: var(--navy); }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .hero h1 em { color: #8BAEE0; }
+    }
+    :root[data-theme="dark"] .hero h1 em { color: #8BAEE0; }
+    .hero p {
+      font-size: 17px; color: var(--text-2); line-height: 1.7;
+      max-width: 480px; margin: 0 auto;
+    }
+
+    /* ── UPLOAD CARD ── */
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 36px;
+      transition: box-shadow .2s;
+    }
+
+    .email-field { margin-bottom: 20px; }
+    .email-field label {
+      display: block; font-size: 13px; font-weight: 700;
+      letter-spacing: .01em; color: var(--text); margin-bottom: 7px;
+    }
+    .email-field input {
+      width: 100%; height: 44px; padding: 0 14px;
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 8px; font-family: var(--font-sans); font-size: 15px;
+      color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    .email-field input:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--navy) 12%, transparent);
+    }
+    .email-field input::placeholder { color: var(--text-3); }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border-2);
+      border-radius: 12px;
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, transform .1s;
+      position: relative; overflow: hidden;
+      margin-bottom: 20px;
+      background: var(--bg);
+    }
+    .drop-zone:hover, .drop-zone.hover {
+      border-color: var(--navy);
+      background: color-mix(in srgb, var(--navy) 4%, var(--bg));
+    }
+    .drop-zone.drag-over {
+      border-color: var(--amber);
+      background: color-mix(in srgb, var(--amber) 5%, var(--bg));
+      transform: scale(1.005);
+    }
+    .drop-zone.has-file {
+      border-color: var(--navy);
+      border-style: solid;
+      background: color-mix(in srgb, var(--navy) 4%, var(--bg));
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+      width: 100%; height: 100%;
+    }
+    .drop-icon { margin: 0 auto 14px; display: block; }
+    .drop-primary {
+      font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 5px;
+    }
+    .drop-primary span { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .drop-primary span { color: #8BAEE0; }
+    }
+    :root[data-theme="dark"] .drop-primary span { color: #8BAEE0; }
+    .drop-secondary { font-size: 13px; color: var(--text-3); }
+
+    .file-preview {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; background: var(--surface-2);
+      border-radius: 8px; border: 1px solid var(--border);
+      margin-bottom: 20px; display: none;
+    }
+    .file-preview-icon {
+      width: 36px; height: 36px; border-radius: 6px;
+      background: color-mix(in srgb, var(--navy) 10%, transparent);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .file-preview-name { font-weight: 700; font-size: 14px; color: var(--text); }
+    .file-preview-size { font-size: 12px; color: var(--text-3); }
+    .file-preview-remove {
+      margin-left: auto; background: none; border: none; cursor: pointer;
+      color: var(--text-3); padding: 4px; border-radius: 4px;
+      display: flex; align-items: center;
+      transition: color .15s;
+    }
+    .file-preview-remove:hover { color: var(--high); }
+
+    .error-msg {
+      font-size: 13px; color: var(--high); margin-bottom: 12px;
+      display: none; align-items: center; gap: 6px;
+    }
+    .error-msg.show { display: flex; }
+
+    .submit-btn {
+      width: 100%; height: 48px;
+      background: var(--navy); color: #fff;
+      border: none; border-radius: 9px;
+      font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+      letter-spacing: .01em; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      position: relative; overflow: hidden;
+    }
+    .submit-btn:hover:not(:disabled) {
+      background: var(--navy-dark);
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--navy) 30%, transparent);
+    }
+    .submit-btn:active:not(:disabled) { transform: scale(.99); }
+    .submit-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .submit-btn .spinner {
+      width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3);
+      border-top-color: white; border-radius: 50%;
+      animation: spin .7s linear infinite; display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Trust bar */
+    .trust-bar {
+      display: flex; align-items: center; justify-content: center;
+      gap: 24px; margin-top: 24px; flex-wrap: wrap;
+    }
+    .trust-item {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-3);
+    }
+
+    /* ── PROCESSING VIEW ── */
+    #processing-view { display: none; text-align: center; }
+    .processing-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--navy);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 24px;
+      animation: pulse-navy 2s ease-in-out infinite;
+    }
+    @keyframes pulse-navy {
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--navy) 30%, transparent); }
+      50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--navy) 0%, transparent); }
+    }
+    #processing-view h2 {
+      font-family: var(--font-serif); font-size: 26px; font-weight: 500;
+      color: var(--text); margin-bottom: 8px;
+    }
+    #processing-view p { font-size: 15px; color: var(--text-2); margin-bottom: 36px; }
+
+    .steps { display: flex; flex-direction: column; gap: 0; max-width: 380px; margin: 0 auto; text-align: left; }
+    .step {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 0; position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: ''; position: absolute; left: 15px; top: 44px;
+      width: 1px; height: 100%; background: var(--border);
+    }
+    .step.done::after { background: var(--low); }
+    .step-circle {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border-2); background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      transition: all .3s; position: relative; z-index: 1;
+    }
+    .step.active .step-circle {
+      border-color: var(--navy);
+      background: color-mix(in srgb, var(--navy) 8%, var(--surface));
+    }
+    .step.done .step-circle {
+      border-color: var(--low); background: var(--low);
+    }
+    .step-num {
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--text-3); font-weight: 700;
+      transition: opacity .2s;
+    }
+    .step.active .step-num { color: var(--navy); }
+    .step.done .step-num { opacity: 0; }
+    .step-check {
+      position: absolute; opacity: 0; transition: opacity .3s;
+    }
+    .step.done .step-check { opacity: 1; }
+    .step-label {
+      font-size: 14px; font-weight: 700; color: var(--text-3);
+      transition: color .3s;
+    }
+    .step.active .step-label { color: var(--text); }
+    .step.done .step-label { color: var(--text-2); }
+    .step-sub { font-size: 12px; color: var(--text-3); }
+    .step.active .step-sub { color: var(--text-3); }
+
+    /* ── RESULTS VIEW ── */
+    #results-view { display: none; }
+
+    .risk-header {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px 32px;
+      box-shadow: var(--shadow-lg); margin-bottom: 20px;
+    }
+    .risk-meta {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .risk-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 14px; border-radius: 20px;
+      font-size: 12px; font-family: var(--font-mono);
+      font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .risk-badge.high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high-border); }
+    .risk-badge.med  { background: var(--med-bg);  color: var(--med);  border: 1px solid var(--med-border); }
+    .risk-badge.low  { background: var(--low-bg);  color: var(--low);  border: 1px solid var(--low-border); }
+    .contract-type {
+      font-size: 12px; color: var(--text-3); font-family: var(--font-mono);
+      letter-spacing: .05em;
+    }
+    .risk-conf {
+      margin-left: auto; font-size: 12px; color: var(--text-3);
+      font-family: var(--font-mono);
+    }
+    .risk-summary {
+      font-family: var(--font-serif); font-size: 17px; line-height: 1.65;
+      color: var(--text-2);
+    }
+
+    .section-label {
+      font-size: 11px; font-family: var(--font-mono);
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text-3); font-weight: 700;
+      margin-bottom: 12px; padding-top: 4px;
+    }
+
+    /* Flags */
+    .flags-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .flag-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      box-shadow: var(--shadow); transition: box-shadow .2s;
+    }
+    .flag-card:hover { box-shadow: var(--shadow-lg); }
+    .flag-card.high { border-left: 4px solid var(--high); }
+    .flag-card.med  { border-left: 4px solid var(--med); }
+    .flag-card.low  { border-left: 4px solid var(--low); }
+    .flag-header {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 16px 18px; cursor: pointer; user-select: none;
+    }
+    .flag-risk {
+      font-size: 10px; font-family: var(--font-mono);
+      font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 4px; flex-shrink: 0; margin-top: 2px;
+    }
+    .flag-card.high .flag-risk { background: var(--high-bg); color: var(--high); }
+    .flag-card.med  .flag-risk { background: var(--med-bg);  color: var(--med);  }
+    .flag-card.low  .flag-risk { background: var(--low-bg);  color: var(--low);  }
+    .flag-info { flex: 1; }
+    .flag-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .flag-desc { font-size: 13px; color: var(--text-2); line-height: 1.55; }
+    .flag-conf {
+      font-size: 11px; color: var(--text-3); font-family: var(--font-mono);
+      flex-shrink: 0; margin-top: 3px;
+    }
+    .flag-chevron {
+      flex-shrink: 0; color: var(--text-3); margin-top: 2px;
+      transition: transform .2s;
+    }
+    .flag-body {
+      padding: 0 18px; max-height: 0; overflow: hidden;
+      transition: max-height .3s ease, padding .3s;
+    }
+    .flag-body.open { padding: 0 18px 16px; max-height: 300px; }
+    .flag-card.open .flag-chevron { transform: rotate(180deg); }
+    .flag-clause {
+      font-size: 12.5px; font-style: italic; color: var(--text-2);
+      line-height: 1.6; padding: 12px 14px;
+      background: var(--surface-2); border-radius: 6px;
+      border-left: 3px solid var(--border-2); margin-bottom: 10px;
+    }
+    .flag-rec {
+      font-size: 13px; color: var(--text-2); line-height: 1.55;
+    }
+    .flag-rec strong { color: var(--text); }
+
+    /* Key terms */
+    .key-terms {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow);
+      overflow: hidden; margin-bottom: 20px;
+    }
+    .terms-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .term-item {
+      padding: 14px 20px; border-bottom: 1px solid var(--border-2);
+      border-right: 1px solid var(--border-2);
+    }
+    .term-item:nth-child(even) { border-right: none; }
+    .term-item:nth-last-child(-n+2) { border-bottom: none; }
+    .term-label {
+      font-size: 11px; color: var(--text-3); font-family: var(--font-mono);
+      letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .term-value { font-size: 14px; font-weight: 700; color: var(--text); }
+    .term-value.null { color: var(--text-3); font-weight: 400; font-style: italic; }
+
+    /* Questions */
+    .questions-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 24px;
+      box-shadow: var(--shadow); margin-bottom: 20px;
+    }
+    .questions-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .questions-list li {
+      display: flex; align-items: flex-start; gap: 12px;
+      font-size: 14px; color: var(--text-2); line-height: 1.6;
+    }
+    .q-num {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, var(--bg));
+      border: 1px solid color-mix(in srgb, var(--amber) 20%, transparent);
+      width: 22px; height: 22px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+
+    /* Missing clauses */
+    .missing-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .missing-pill {
+      font-size: 12px; padding: 4px 12px; border-radius: 20px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text-2);
+    }
+    .missing-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 22px;
+      box-shadow: var(--shadow); margin-bottom: 20px;
+    }
+
+    /* New upload button */
+    .new-upload-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; height: 44px; margin-top: 8px;
+      background: none; border: 1.5px solid var(--border);
+      border-radius: 9px; font-family: var(--font-sans);
+      font-size: 14px; font-weight: 700; color: var(--text-2);
+      cursor: pointer; transition: all .15s;
+    }
+    .new-upload-btn:hover {
+      border-color: var(--navy); color: var(--navy);
+      background: color-mix(in srgb, var(--navy) 4%, transparent);
+    }
+
+    /* Paired footer actions: share the analysis, or start a new one */
+    .result-actions { display: flex; gap: 10px; margin-top: 8px; }
+    .result-actions .new-upload-btn { margin-top: 0; flex: 1; }
+    .copy-link-btn.copied {
+      border-color: var(--low); color: var(--low);
+      background: color-mix(in srgb, var(--low) 6%, transparent);
+    }
+    .copy-link-btn.copied:hover {
+      border-color: var(--low); color: var(--low);
+      background: color-mix(in srgb, var(--low) 6%, transparent);
+    }
+    @media (max-width: 600px) { .result-actions { flex-direction: column; } }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      nav { padding: 0 16px; }
+      main { padding: 48px 16px 80px; }
+      .upload-card { padding: 24px 20px; }
+      .risk-header { padding: 20px; }
+      .terms-grid { grid-template-columns: 1fr; }
+      .term-item { border-right: none; }
+      .term-item:nth-last-child(-n+2) { border-bottom: 1px solid var(--border-2); }
+      .term-item:last-child { border-bottom: none; }
+      .trust-bar { gap: 14px; }
+    }
+
+    /* ── ANIMATIONS ── */
+    .fade-in { animation: fadeIn .4s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .stagger > * { animation: fadeIn .4s ease both; }
+    .stagger > *:nth-child(1) { animation-delay: .05s; }
+    .stagger > *:nth-child(2) { animation-delay: .10s; }
+    .stagger > *:nth-child(3) { animation-delay: .15s; }
+    .stagger > *:nth-child(4) { animation-delay: .20s; }
+    .stagger > *:nth-child(5) { animation-delay: .25s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, .fade-in, .stagger > * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <a class="nav-brand" href="/">
+    <div class="nav-logo">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="1" width="11" height="14" rx="2" stroke="white" stroke-width="1.5" fill="none"/>
+        <path d="M5 5h5M5 8h5M5 11h3" stroke="white" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="13.5" cy="13.5" r="3.5" fill="#B45309"/>
+        <path d="M12 13.5l1 1 1.5-1.5" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="nav-wordmark">ContractCheck</span>
+    <span class="nav-badge">Beta</span>
+  </a>
+  <div class="nav-right">
+    <span class="nav-dot"></span>
+    AI-powered analysis
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<main>
+  <div class="center">
+
+    <!-- Upload view -->
+    <div id="upload-view">
+      <div class="hero fade-in">
+        <div class="hero-eyebrow">
+          <span class="hero-eyebrow-line"></span>
+          Contract Risk Analysis
+          <span class="hero-eyebrow-line"></span>
+        </div>
+        <h1>Know what you're<br><em>signing.</em></h1>
+        <p>Upload any contract and receive a professional risk analysis: flagged clauses, confidence scores, and the questions to ask before you commit.</p>
+      </div>
+
+      <div class="upload-card fade-in" style="animation-delay:.1s">
+
+        <!-- Email -->
+        <div class="email-field">
+          <label for="email-input">Your email address</label>
+          <input type="email" id="email-input" placeholder="you@example.com" autocomplete="email">
+        </div>
+
+        <!-- Drop zone -->
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="file-input" accept=".pdf,application/pdf" tabindex="-1">
+          <svg class="drop-icon" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="10" fill="var(--surface-2)"/>
+            <rect x="1" y="1" width="38" height="38" rx="9" stroke="var(--border)" stroke-width="1"/>
+            <path d="M20 25V15m0 0l-4 4m4-4l4 4" stroke="var(--navy)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="11" y="27" width="18" height="2.5" rx="1.25" fill="var(--border-2)"/>
+          </svg>
+          <div class="drop-primary"><span>Click to upload</span> or drag your contract here</div>
+          <div class="drop-secondary">PDF · Max 10MB</div>
+        </div>
+
+        <!-- File preview -->
+        <div class="file-preview" id="file-preview">
+          <div class="file-preview-icon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="1" width="11" height="14" rx="2" stroke="var(--navy)" stroke-width="1.4" fill="none"/><path d="M5 5h5M5 8h5M5 11h3" stroke="var(--navy)" stroke-width="1.2" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div class="file-preview-name" id="file-name"></div>
+            <div class="file-preview-size" id="file-size"></div>
+          </div>
+          <button class="file-preview-remove" id="remove-file" aria-label="Remove file">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <!-- Error -->
+        <div class="error-msg" id="error-msg" role="alert">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.5v3M7 9.5v.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span id="error-text"></span>
+        </div>
+
+        <!-- Submit -->
+        <button class="submit-btn" id="submit-btn">
+          <span id="btn-text">Analyse Contract</span>
+          <span class="spinner" id="btn-spinner"></span>
+        </button>
+
+        <!-- Trust signals -->
+        <div class="trust-bar">
+          <div class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1L2 3.5V7c0 2.9 2.1 5.6 5 6.3 2.9-.7 5-3.4 5-6.3V3.5L7 1z" stroke="var(--text-3)" stroke-width="1.2" fill="none"/></svg>
+            256-bit encrypted
+          </div>
+          <div class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="var(--text-3)" stroke-width="1.2" fill="none"/><path d="M5 7l1.5 1.5L9 5" stroke="var(--text-3)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Powered by Claude AI
+          </div>
+          <div class="trust-item">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.5 3.5H12L9 7l1 3.5L7 9l-3 1.5L5 7 2 4.5h3.5z" stroke="var(--text-3)" stroke-width="1.2" fill="none" stroke-linejoin="round"/></svg>
+            No data stored
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Processing view -->
+    <div id="processing-view">
+      <div class="processing-icon">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 3C7.9 3 3 7.9 3 14s4.9 11 11 11 11-4.9 11-11" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M14 8v6l3.5 3.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2>Reviewing your contract…</h2>
+      <p>Our AI is reading every clause so you don't have to.</p>
+
+      <div class="steps" id="steps-list">
+        <div class="step active" data-step="0">
+          <div class="step-circle">
+            <span class="step-num">01</span>
+            <svg class="step-check" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7l3 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="step-label">Extracting text</div>
+            <div class="step-sub">Reading the PDF document</div>
+          </div>
+        </div>
+        <div class="step" data-step="1">
+          <div class="step-circle">
+            <span class="step-num">02</span>
+            <svg class="step-check" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7l3 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="step-label">Identifying clauses</div>
+            <div class="step-sub">Finding key contract sections</div>
+          </div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-circle">
+            <span class="step-num">03</span>
+            <svg class="step-check" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7l3 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="step-label">Analysing risks</div>
+            <div class="step-sub">Evaluating each clause</div>
+          </div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-circle">
+            <span class="step-num">04</span>
+            <svg class="step-check" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7l3 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="step-label">Generating report</div>
+            <div class="step-sub">Writing your risk brief</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results view -->
+    <div id="results-view">
+      <!-- Risk header -->
+      <div class="risk-header fade-in">
+        <div class="risk-meta">
+          <span class="risk-badge" id="result-risk-badge"></span>
+          <span class="contract-type" id="result-contract-type"></span>
+          <span class="risk-conf" id="result-confidence"></span>
+        </div>
+        <div class="risk-summary" id="result-summary"></div>
+      </div>
+
+      <!-- Flags -->
+      <div class="section-label">Risk Flags</div>
+      <div class="flags-list stagger" id="flags-list"></div>
+
+      <!-- Key terms -->
+      <div class="section-label">Key Terms</div>
+      <div class="key-terms">
+        <div class="terms-grid" id="terms-grid"></div>
+      </div>
+
+      <!-- Questions to ask -->
+      <div class="section-label">Questions to Ask Before Signing</div>
+      <div class="questions-card">
+        <ol class="questions-list" id="questions-list"></ol>
+      </div>
+
+      <!-- Missing clauses -->
+      <div class="missing-section" id="missing-section" style="display:none">
+        <div class="section-label" style="margin-bottom:14px">Missing Standard Clauses</div>
+        <div class="missing-pills" id="missing-pills"></div>
+      </div>
+
+      <!-- Start over -->
+      <div class="result-actions">
+        <button class="new-upload-btn copy-link-btn" id="copy-link-btn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 9.5a2.5 2.5 0 003.5 0l2.5-2.5a2.5 2.5 0 00-3.5-3.5l-.75.75M9.5 6.5a2.5 2.5 0 00-3.5 0L3.5 9a2.5 2.5 0 003.5 3.5l.75-.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="copy-link-label">Copy link to this analysis</span>
+        </button>
+        <button class="new-upload-btn" id="new-upload-btn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8a5 5 0 109.9-1M13 4.5V7.5h-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Review another contract
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /.center -->
+</main>
+
+<script>
+/* ── CONFIG: fill these in before deploying ─────────────────────────── */
+const CONFIG = {
+  webhookUrl:      'https://YOUR-N8N-INSTANCE/webhook/contract-review',
+  supabaseUrl:     'https://YOUR-PROJECT.supabase.co',
+  supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY',
+  pollInterval:    3000,   // ms between result polls
+  maxPollAttempts: 60,     // 3 min timeout
+  demoMode:        false    // set false when backend is live
+};
+
+/* ── DEMO DATA: replace with real results when live ─────────────────── */
+const DEMO_RESULT = {
+  contract_type: "Service Agreement",
+  overall_risk_level: "HIGH",
+  overall_confidence: 0.91,
+  summary: "This service agreement transfers full intellectual property ownership to the client, includes a 24-month non-compete clause with nationwide scope, and requires 60 days notice to cancel auto-renewal. The combination of these three clauses creates significant long-term liability for any independent contractor.",
+  key_parties: ["Meridian Digital Ltd", "Freelancer"],
+  contract_duration: "12 months",
+  effective_date: "2025-02-01",
+  flags: [
+    {
+      id: "f1", category: "IP", risk_level: "HIGH", confidence: 0.96,
+      title: "All work product assigned in perpetuity",
+      description: "The contract assigns all intellectual property (including tools, frameworks, and processes you develop during the engagement) to the client permanently, with no carve-out for pre-existing work.",
+      relevant_clause: "Contractor hereby irrevocably assigns to Client all right, title, and interest in and to any work product, inventions, or developments created, conceived, or reduced to practice during the Term of this Agreement, including all intellectual property rights therein.",
+      recommendation: "Negotiate a carve-out for pre-existing IP and tools. Add explicit language that only deliverables specifically created for this client are assigned. Request a license-back clause for your own tools."
+    },
+    {
+      id: "f2", category: "Non-Compete", risk_level: "HIGH", confidence: 0.93,
+      title: "24-month nationwide non-compete",
+      description: "You are prohibited from working for any competitor of the client for 24 months after the engagement ends. At nationwide scope, this is unusually broad and may effectively bar you from your primary industry.",
+      relevant_clause: "For a period of twenty-four (24) months following the termination of this Agreement, Contractor shall not directly or indirectly provide services to any entity that competes with Client's business within the United States.",
+      recommendation: "Push for a 90-day maximum, limited to direct competitors named in an attached schedule. A nationwide 24-month scope is rarely enforceable but creates litigation risk."
+    },
+    {
+      id: "f3", category: "Renewal", risk_level: "MEDIUM", confidence: 0.88,
+      title: "Auto-renewal with 60-day cancellation window",
+      description: "The contract renews automatically for 12-month terms unless cancelled with 60 days notice. Missing this window locks you in for another full year.",
+      relevant_clause: "This Agreement shall automatically renew for successive one-year terms unless either party provides written notice of non-renewal at least sixty (60) days prior to the expiration of the then-current term.",
+      recommendation: "Set a calendar reminder for 65 days before your contract end date. Consider negotiating the window down to 30 days to align with industry standard."
+    },
+    {
+      id: "f4", category: "Payment", risk_level: "MEDIUM", confidence: 0.82,
+      title: "Net-60 payment terms",
+      description: "Invoices are payable within 60 days. For a freelancer or small agency, this creates significant cash flow pressure, especially if the engagement runs monthly.",
+      relevant_clause: "Client shall pay all undisputed invoices within sixty (60) days of receipt.",
+      recommendation: "Request Net-30 or Net-15. If client won't move, negotiate a 2.5% monthly late fee clause and consider requiring a deposit upfront."
+    },
+    {
+      id: "f5", category: "Liability", risk_level: "LOW", confidence: 0.79,
+      title: "Liability capped at fees paid",
+      description: "Your total liability is capped at the amount you've been paid under the contract. This is a reasonable and standard protective clause that works in your favour.",
+      relevant_clause: "In no event shall Contractor's total liability exceed the total fees paid by Client to Contractor during the three months immediately preceding the claim.",
+      recommendation: "No action needed. This clause protects you. Ensure you understand what indemnification obligations exist separately."
+    }
+  ],
+  key_terms: {
+    payment_amount: "Not specified",
+    payment_schedule: "Net-60",
+    termination_notice_days: 30,
+    auto_renewal: true,
+    governing_law: "Delaware",
+    liability_cap: "3 months' fees",
+    ip_ownership: "Client"
+  },
+  questions_to_ask: [
+    "Does the IP assignment include software tools, libraries, or frameworks I built before this engagement started?",
+    "Is the 24-month non-compete limited to specific named competitors, or does it apply to your entire industry category?",
+    "Would you accept Net-30 payment terms or a 50% deposit on project kickoff?",
+    "Can the auto-renewal notice period be reduced to 30 days to match standard practice?"
+  ],
+  missing_standard_clauses: ["Force Majeure", "Dispute Resolution / Arbitration", "Limitation of Consequential Damages"]
+};
+
+/* ── STATE ── */
+let selectedFile = null;
+let contractId   = null;
+let pollTimer    = null;
+let pollCount    = 0;
+
+/* ── ELEMENTS ── */
+const views = {
+  upload:     document.getElementById('upload-view'),
+  processing: document.getElementById('processing-view'),
+  results:    document.getElementById('results-view')
+};
+const dropZone   = document.getElementById('drop-zone');
+const fileInput  = document.getElementById('file-input');
+const emailInput = document.getElementById('email-input');
+const filePreview= document.getElementById('file-preview');
+const fileName   = document.getElementById('file-name');
+const fileSize   = document.getElementById('file-size');
+const removeBtn  = document.getElementById('remove-file');
+const submitBtn  = document.getElementById('submit-btn');
+const btnText    = document.getElementById('btn-text');
+const btnSpinner = document.getElementById('btn-spinner');
+const errorMsg   = document.getElementById('error-msg');
+const errorText  = document.getElementById('error-text');
+
+/* ── HELPERS ── */
+function show(view)  { Object.values(views).forEach(v => v.style.display = 'none'); views[view].style.display = 'block'; }
+function showError(msg) { errorText.textContent = msg; errorMsg.classList.add('show'); }
+function clearError() { errorMsg.classList.remove('show'); }
+function fmtBytes(b) { return b < 1024*1024 ? (b/1024).toFixed(0) + ' KB' : (b/1024/1024).toFixed(1) + ' MB'; }
+
+function setFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) { showError('Please upload a PDF file.'); return; }
+  if (file.size > 10 * 1024 * 1024) { showError('File exceeds the 10 MB limit.'); return; }
+  clearError();
+  selectedFile = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = fmtBytes(file.size);
+  filePreview.style.display = 'flex';
+  dropZone.classList.add('has-file');
+}
+
+function clearFile() {
+  selectedFile = null;
+  fileInput.value = '';
+  filePreview.style.display = 'none';
+  dropZone.classList.remove('has-file');
+  clearError();
+}
+
+/* ── DRAG & DROP ── */
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', e => { dropZone.classList.remove('drag-over'); });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) setFile(e.target.files[0]); });
+removeBtn.addEventListener('click', e => { e.stopPropagation(); clearFile(); });
+
+/* ── STEP ANIMATION ── */
+const steps = document.querySelectorAll('.step');
+let currentStep = 0;
+const STEP_DELAYS = [0, 5000, 12000, 20000]; // ms from start
+
+function startSteps() {
+  currentStep = 0;
+  steps.forEach(s => { s.classList.remove('active', 'done'); });
+  steps[0].classList.add('active');
+  STEP_DELAYS.slice(1).forEach((delay, i) => {
+    setTimeout(() => advanceStep(i + 1), delay);
+  });
+}
+
+function advanceStep(index) {
+  if (index > 0) steps[index - 1].classList.replace('active', 'done');
+  if (steps[index]) steps[index].classList.add('active');
+}
+
+/* ── SUBMIT ── */
+function resetSubmitBtn() {
+  btnText.textContent = 'Analyse Contract';
+  btnSpinner.style.display = 'none';
+  submitBtn.disabled = false;
+}
+
+submitBtn.addEventListener('click', handleSubmit);
+document.getElementById('new-upload-btn').addEventListener('click', () => {
+  clearTimeout(pollTimer);
+  clearTimeout(copyResetTimer);
+  pollCount  = 0;
+  contractId = null;
+  setPermalink(null);
+  copyLinkLabel.textContent = 'Copy link to this analysis';
+  copyLinkBtn.classList.remove('copied');
+  resetSubmitBtn();
+  clearFile(); clearError();
+  show('upload');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ── COPY SHARE LINK ── */
+const copyLinkBtn   = document.getElementById('copy-link-btn');
+const copyLinkLabel = document.getElementById('copy-link-label');
+let copyResetTimer  = null;
+
+async function writeClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  // Fallback for non-secure contexts where the async clipboard API is unavailable
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (_) { return false; }
+}
+
+copyLinkBtn.addEventListener('click', async () => {
+  if (!contractId) return;
+  const url = location.origin + location.pathname + '#c=' + contractId;
+  const ok  = await writeClipboard(url);
+
+  clearTimeout(copyResetTimer);
+  copyLinkLabel.textContent = ok ? 'Link copied' : 'Press Ctrl+C to copy';
+  copyLinkBtn.classList.toggle('copied', ok);
+  if (!ok) window.prompt('Copy this link:', url);
+
+  copyResetTimer = setTimeout(() => {
+    copyLinkLabel.textContent = 'Copy link to this analysis';
+    copyLinkBtn.classList.remove('copied');
+  }, 2200);
+});
+
+async function handleSubmit() {
+  clearError();
+  if (!emailInput.value.trim() || !emailInput.value.includes('@')) {
+    showError('Please enter a valid email address.'); return;
+  }
+  if (!selectedFile) { showError('Please select a PDF file.'); return; }
+
+  btnText.textContent = 'Uploading…';
+  btnSpinner.style.display = 'block';
+  submitBtn.disabled = true;
+
+  if (CONFIG.demoMode) {
+    await new Promise(r => setTimeout(r, 900));
+    show('processing');
+    startSteps();
+    setTimeout(() => renderResults(DEMO_RESULT), 26000);
+    return;
+  }
+
+  // Real flow
+  try {
+    // Serve an identical PDF from cache. ?fresh=1 forces a live run (for demos).
+    const fileHash = await hashFile(selectedFile);
+    const bypass   = new URLSearchParams(location.search).has('fresh');
+
+    if (fileHash && !bypass) {
+      const hit = await lookupCached(fileHash);
+      if (hit && hit.result_json) {
+        contractId = hit.contract_id;
+        setPermalink(contractId);
+        renderResults(hit.result_json);
+        return;
+      }
+    }
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+    fd.append('email', emailInput.value.trim());
+    fd.append('filename', selectedFile.name);
+    fd.append('file_hash', fileHash || '');
+
+    const res = await fetch(CONFIG.webhookUrl, { method: 'POST', body: fd });
+    if (!res.ok) throw new Error('Upload failed.');
+    const data = await res.json();
+    contractId = data.contract_id;
+    setPermalink(contractId);
+
+    show('processing');
+    startSteps();
+    pollForResult();
+  } catch (err) {
+    showError(err.message || 'Upload failed. Please try again.');
+    resetSubmitBtn();
+  }
+}
+
+/* ── PERMALINK ──
+   The contract id lives in the URL hash so a refresh (or a shared link)
+   re-renders the stored analysis instead of losing it. */
+function setPermalink(id) {
+  // replaceState throws on file:// and data: origins; the app still works there.
+  try {
+    history.replaceState(null, '', id ? '#c=' + id : location.pathname + location.search);
+  } catch (_) {}
+}
+function permalinkId() {
+  const m = location.hash.match(/^#c=([0-9a-f-]{36})$/i);
+  return m ? m[1] : null;
+}
+
+/* ── CONTENT-HASH CACHE ──
+   Identical PDFs return the stored analysis instantly instead of paying for a
+   re-run. Every failure path returns null so the normal upload still happens. */
+async function hashFile(file) {
+  if (!crypto || !crypto.subtle) return null;   // insecure context: skip caching
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) { return null; }
+}
+
+async function lookupCached(hash) {
+  try {
+    const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/get_cached_result`, {
+      method: 'POST',
+      headers: {
+        'apikey': CONFIG.supabaseAnonKey,
+        'Authorization': `Bearer ${CONFIG.supabaseAnonKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_file_hash: hash })
+    });
+    if (!res.ok) return null;                   // RPC not deployed yet, or blocked
+    const rows = await res.json();
+    return Array.isArray(rows) && rows.length ? rows[0] : null;
+  } catch (_) { return null; }
+}
+
+/* ── POLLING ── */
+async function fetchResult(id) {
+  const res = await fetch(
+    `${CONFIG.supabaseUrl}/rest/v1/contract_results?contract_id=eq.${id}&select=result_json`,
+    { headers: { 'apikey': CONFIG.supabaseAnonKey, 'Authorization': `Bearer ${CONFIG.supabaseAnonKey}` } }
+  );
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows.length ? rows[0].result_json : null;
+}
+
+async function pollForResult() {
+  if (pollCount++ > CONFIG.maxPollAttempts) {
+    pollCount = 0;
+    resetSubmitBtn();
+    show('upload');
+    showError('Analysis timed out. Please try again.');
+    return;
+  }
+  try {
+    const result = await fetchResult(contractId);
+    if (result) { renderResults(result); return; }
+  } catch (_) {}
+  pollTimer = setTimeout(pollForResult, CONFIG.pollInterval);
+}
+
+/* ── RENDER RESULTS ── */
+function renderResults(data) {
+  clearTimeout(pollTimer);
+  resetSubmitBtn();
+
+  // Risk header
+  const rl = (data.overall_risk_level || 'UNKNOWN').toUpperCase();
+  const badge = document.getElementById('result-risk-badge');
+  badge.textContent = '● ' + rl + ' RISK';
+  badge.className = 'risk-badge ' + rl.toLowerCase();
+
+  document.getElementById('result-contract-type').textContent =
+    [data.contract_type, data.contract_duration].filter(Boolean).join(' · ');
+  document.getElementById('result-confidence').textContent =
+    `${Math.round((data.overall_confidence || 0) * 100)}% confidence`;
+  document.getElementById('result-summary').textContent = data.summary || '';
+
+  // Flags
+  const fl = document.getElementById('flags-list');
+  fl.innerHTML = '';
+  (data.flags || []).forEach((f, i) => {
+    const lvl = (f.risk_level || '').toLowerCase();
+    const el = document.createElement('div');
+    el.className = `flag-card ${lvl}`;
+    el.innerHTML = `
+      <div class="flag-header" onclick="toggleFlag(this.parentElement)" role="button" tabindex="0" aria-expanded="false">
+        <span class="flag-risk">${f.risk_level || ''}</span>
+        <div class="flag-info">
+          <div class="flag-title">${esc(f.title || '')}</div>
+          <div class="flag-desc">${esc(f.description || '')}</div>
+        </div>
+        <span class="flag-conf">${Math.round((f.confidence || 0) * 100)}%</span>
+        <svg class="flag-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="flag-body">
+        ${f.relevant_clause ? `<div class="flag-clause">"${esc(f.relevant_clause)}"</div>` : ''}
+        ${f.recommendation ? `<div class="flag-rec"><strong>Recommendation:</strong> ${esc(f.recommendation)}</div>` : ''}
+      </div>`;
+    fl.appendChild(el);
+  });
+
+  // Key terms
+  const kt = data.key_terms || {};
+  const termDefs = [
+    ['Payment', kt.payment_amount],
+    ['Schedule', kt.payment_schedule],
+    ['Notice period', kt.termination_notice_days ? kt.termination_notice_days + ' days' : null],
+    ['Auto-renewal', kt.auto_renewal === true ? 'Yes' : kt.auto_renewal === false ? 'No' : null],
+    ['Governing law', kt.governing_law],
+    ['Liability cap', kt.liability_cap],
+    ['IP ownership', kt.ip_ownership],
+    ['Effective date', data.effective_date],
+  ];
+  const tg = document.getElementById('terms-grid');
+  tg.innerHTML = termDefs.map(([label, val]) => `
+    <div class="term-item">
+      <div class="term-label">${label}</div>
+      <div class="term-value ${val == null ? 'null' : ''}">${val != null ? esc(String(val)) : 'Not found'}</div>
+    </div>`).join('');
+
+  // Questions
+  const ql = document.getElementById('questions-list');
+  ql.innerHTML = (data.questions_to_ask || []).map((q, i) =>
+    `<li><span class="q-num">${i + 1}</span>${esc(q)}</li>`).join('');
+
+  // Missing clauses
+  const mc = data.missing_standard_clauses || [];
+  if (mc.length) {
+    document.getElementById('missing-section').style.display = 'block';
+    document.getElementById('missing-pills').innerHTML =
+      mc.map(c => `<span class="missing-pill">${esc(c)}</span>`).join('');
+  }
+
+  show('results');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ── UTILS ── */
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toggleFlag(card) {
+  const body = card.querySelector('.flag-body');
+  const hdr  = card.querySelector('.flag-header');
+  const open = card.classList.toggle('open');
+  body.classList.toggle('open', open);
+  hdr.setAttribute('aria-expanded', open);
+}
+document.querySelectorAll('.flag-header').forEach(h => {
+  h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFlag(h.parentElement); } });
+});
+
+/* ── RESTORE FROM PERMALINK ──
+   Renders a finished analysis straight away; if the workflow is still
+   running (refresh mid-analysis) it rejoins the poll instead. */
+(async function restoreFromPermalink() {
+  const id = permalinkId();
+  if (!id) return;
+  contractId = id;
+  try {
+    const result = await fetchResult(id);
+    if (result) { renderResults(result); return; }
+  } catch (_) {}
+  show('processing');
+  startSteps();
+  pollForResult();
+})();
+</script>
+
+</body>
+</html>
