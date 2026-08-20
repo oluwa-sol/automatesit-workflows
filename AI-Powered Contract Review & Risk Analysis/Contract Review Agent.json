@@ -1,0 +1,738 @@
+{
+  "name": "Contract Review Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contract-review",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "file"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        48,
+        112
+      ],
+      "id": "a4afea6b-ab09-4a46-a887-5c402f497e0f",
+      "name": "Contract Upload",
+      "webhookId": "0b10b4a8-8e37-4ff6-914e-52d5646fba79"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.SUPABASE_URL }}/rest/v1/contracts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "=apikey",
+              "value": "={{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"filename\":     $('Contract Upload').first().json.body.filename,\n  \"user_email\":   $('Contract Upload').first().json.body.email,\n  \"file_hash\":    $('Contract Upload').first().json.body.file_hash,\n  \"storage_path\": $('Contract Upload').first().json.body.filename,\n  \"status\":       \"processing\"\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        112
+      ],
+      "id": "e3edb699-da64-4cd4-8f5a-896f8e21896a",
+      "name": "Create Contract Record"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"contract_id\": \"{{ $('Create Contract Record').first().json.id }}\",\n  \"status\":      \"processing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        112
+      ],
+      "id": "5e2d38ee-3282-4644-9e22-9b196253ae9a",
+      "name": "Return Contract ID"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.SUPABASE_URL }}/storage/v1/object/contracts/{{ $json.safeFilename }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/pdf"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "file0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        112
+      ],
+      "id": "51d4ab5e-4b08-4b24-ba88-32e5527e7276",
+      "name": "Upload PDF to Storage"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "file0",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1392,
+        112
+      ],
+      "id": "94dc7746-b572-4cbe-af7c-598803e9c35d",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text       = $('Extract from File').first().json.text;\nconst contractId = $('Create Contract Record').first().json.id;\n\nconst cleaned = text\n  .replace(/\\f/g, '\\n')\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/[ \\t]{3,}/g, ' ')\n  .replace(/\\n{4,}/g, '\\n\\n\\n');\n\nconst words = cleaned.split(/\\s+/).filter(w => w.length > 0);\nconst CHUNK_SIZE = 800;\nconst OVERLAP    = 150;\nconst chunks     = [];\nlet i = 0, idx  = 0;\n\nwhile (i < words.length) {\n  const slice = words.slice(i, i + CHUNK_SIZE);\n  chunks.push({ json: {\n    chunk_index:  idx++,\n    text:         slice.join(' '),\n    contract_id:  contractId\n  }});\n  i += CHUNK_SIZE - OVERLAP;\n}\n\nreturn chunks;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        112
+      ],
+      "id": "6f99bb64-0bc1-4702-8b28-cb02e8d9105b",
+      "name": "Chunk Text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization ",
+              "value": "=Bearer {{ $vars.OPENAI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"text-embedding-3-small\",\n  \"input\": {{ JSON.stringify($json.text) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1840,
+        112
+      ],
+      "id": "ab964a60-0d84-4f77-bade-0d2d1945c2f5",
+      "name": "Embed Chunk"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.SUPABASE_URL }}/rest/v1/contract_chunks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Authorization ",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"contract_id\":  $('Chunk Text').item.json.contract_id,\n  \"chunk_index\":  $('Chunk Text').item.json.chunk_index,\n  \"chunk_text\":   $('Chunk Text').item.json.text,\n  \"embedding\":    $json.data[0].embedding\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        112
+      ],
+      "id": "4231ba3d-357c-4c99-86c9-639048a47d6e",
+      "name": "Insert Chunk to pgvector"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.OPENAI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"text-embedding-3-small\",\n  \"input\": \"{{ $json.question }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        352
+      ],
+      "id": "9d91241b-b388-4b04-a297-256df78c7df5",
+      "name": "Embed Question"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.SUPABASE_URL }}/rest/v1/rpc/match_contract_chunks",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Authentication",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"p_contract_id\":   $('Create Contract Record').first().json.id,\n  \"query_embedding\": $json.data[0].embedding,\n  \"match_count\":     4,\n  \"match_threshold\": 0\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1168,
+        352
+      ],
+      "id": "dff4c061-1b98-4a85-b54a-9a578df33194",
+      "name": "Vector Search",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const contractId = $('Create Contract Record').first().json.id;\n\nreturn [\n  \"What are the termination conditions and notice periods?\",\n  \"What are the payment terms, amounts, and schedules?\",\n  \"Who owns the intellectual property created under this contract?\",\n  \"What are the liability limitations and indemnification clauses?\",\n  \"What are the confidentiality and non-disclosure obligations?\",\n  \"How are disputes resolved and what is the governing law?\",\n  \"Are there any non-compete or non-solicitation restrictions?\",\n  \"What are the renewal terms and any automatic renewal clauses?\"\n].map(q => ({ json: { question: q, contract_id: contractId } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        352
+      ],
+      "id": "c029612b-dea6-4a90-92e1-ce513712da7d",
+      "name": "Define Questions"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allChunks = [];\nconst seen = new Set();\n\nfor (const item of $input.all()) {\n  const c = item.json;\n  if (c.chunk_text && !seen.has(c.chunk_text)) {\n    seen.add(c.chunk_text);\n    allChunks.push(c);\n  }\n}\n\nallChunks.sort((a, b) => (b.similarity || 0) - (a.similarity || 0));\nconst context = allChunks.slice(0, 20).map(c => c.chunk_text).join('\\n\\n---\\n\\n');\n\nreturn [{ json: {\n  context,\n  chunk_count: allChunks.length,\n  contract_id: $('Create Contract Record').first().json.id\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        352
+      ],
+      "id": "a7672f00-2b81-4d93-be43-acd83d48ec1d",
+      "name": "Aggregate Context"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{$vars.ANTHROPIC_API_KEY}}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json "
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"model\": \"claude-sonnet-5\",\n  \"max_tokens\": 4096,\n  \"system\": \"You are an expert contract lawyer and legal risk analyst. You always return valid JSON only — no markdown, no text outside the JSON object.\",\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": \"Analyse these contract excerpts and return ONLY valid JSON.\\n\\n---EXCERPTS---\\n\" + $json.context + \"\\n---END---\\n\\nReturn this schema exactly: {\\\"contract_type\\\":\\\"string\\\",\\\"overall_risk_level\\\":\\\"LOW|MEDIUM|HIGH\\\",\\\"overall_confidence\\\":0.0,\\\"summary\\\":\\\"string\\\",\\\"key_parties\\\":[],\\\"contract_duration\\\":null,\\\"effective_date\\\":null,\\\"flags\\\":[{\\\"id\\\":\\\"\\\",\\\"category\\\":\\\"\\\",\\\"title\\\":\\\"\\\",\\\"description\\\":\\\"\\\",\\\"risk_level\\\":\\\"LOW|MEDIUM|HIGH\\\",\\\"confidence\\\":0.0,\\\"relevant_clause\\\":\\\"\\\",\\\"recommendation\\\":\\\"\\\"}],\\\"key_terms\\\":{\\\"payment_amount\\\":null,\\\"payment_schedule\\\":null,\\\"termination_notice_days\\\":null,\\\"auto_renewal\\\":null,\\\"governing_law\\\":null,\\\"liability_cap\\\":null,\\\"ip_ownership\\\":null},\\\"questions_to_ask\\\":[],\\\"missing_standard_clauses\\\":[]}\\n\\nConfidence: 0.9-1.0 explicit; 0.7-0.8 implied; 0.5-0.6 inferred; below 0.5 omit. Never fabricate.\"\n  }]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1616,
+        352
+      ],
+      "id": "0cd970d2-a12b-488c-af0c-5ec69c3723b2",
+      "name": "Claude Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Safely extract text from Anthropic response\nconst content = $json.content;\nconst raw = Array.isArray(content)\n  ? content.find(c => c.type === 'text')?.text\n  : undefined;\n\nif (!raw) {\n  throw new Error('No text in Claude response. Full response: ' + JSON.stringify($json).substring(0, 400));\n}\n\nconst contractId = $('Aggregate Context').first().json.contract_id;\n\nlet result;\ntry {\n  result = JSON.parse(raw);\n} catch (e) {\n  const match = raw.match(/```(?:json)?\\s*([\\s\\S]*?)```/);\n  if (match) {\n    result = JSON.parse(match[1].trim());\n  } else {\n    throw new Error('Claude returned non-JSON: ' + raw.substring(0, 200));\n  }\n}\n\nreturn [{ json: {\n  contract_id: contractId,\n  result,\n  overall_risk_level: result.overall_risk_level || 'UNKNOWN'\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        352
+      ],
+      "id": "f0d2226e-1b6e-48a1-8eb6-a6b17da9cc69",
+      "name": "Parse Response"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.SUPABASE_URL }}/rest/v1/contract_results",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contract_id\":        \"{{ $json.contract_id }}\",\n  \"result_json\":        {{ JSON.stringify($json.result) }},\n  \"overall_risk_level\": \"{{ $json.overall_risk_level }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        352
+      ],
+      "id": "768c11f5-18cc-4e6d-901d-ea3eeb9057c4",
+      "name": "Store Results"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $vars.SUPABASE_URL }}/rest/v1/contracts?id=eq.{{ $('Parse Response').first().json.contract_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Authorization ",
+              "value": "=Bearer {{ $vars.SUPABASE_SERVICE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json "
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"status\": \"complete\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2256,
+        352
+      ],
+      "id": "129034fd-f9b0-4b91-a4da-3f2971fb7bb4",
+      "name": "Update Contract Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $('Contract Upload').first().json.body.filename;\nconst safeFilename = raw.replace(/[^a-zA-Z0-9._-]/g, '_');\nconst contractId = $('Create Contract Record').first().json.id;\n\nreturn [{\n  json: {\n    contract_id: contractId,\n    safeFilename\n  },\n  binary: { file0: $('Contract Upload').first().binary.file0 }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        112
+      ],
+      "id": "78d58ea2-77e1-4b4e-9226-b8f8f865fabf",
+      "name": "Restore Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: $input.first().json,\n  binary: { file0: $('Contract Upload').first().binary.file0 }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        112
+      ],
+      "id": "17112137-7404-41de-b360-69e254dee89c",
+      "name": "Reattach Binary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed     = $('Parse Response').first().json;\nconst result     = parsed.result;\nconst contractId = parsed.contract_id;\nconst email      = $('Create Contract Record').first().json.user_email;\nconst filename   = $('Contract Upload').first().json.body.filename;\n\nconst APP_URL = 'https://contractcheck-topaz.vercel.app';\nconst link    = `${APP_URL}/#c=${contractId}`;\n\nconst risk  = (result.overall_risk_level || 'UNKNOWN').toUpperCase();\nconst color = { HIGH: '#DC2626', MEDIUM: '#D97706', LOW: '#16A34A' }[risk] || '#475569';\nconst flags = result.flags || [];\nconst top   = flags.slice(0, 5);\n\nconst esc = s => String(s ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst flagRows = top.map(f => `\n  <tr><td style=\"padding:12px 0;border-bottom:1px solid #E2E8F0;\">\n    <span style=\"display:inline-block;padding:2px 8px;border-radius:4px;font:700 11px Arial,sans-serif;\n                 color:#fff;background:${{ HIGH:'#DC2626', MEDIUM:'#D97706', LOW:'#16A34A' }[(f.risk_level||'').toUpperCase()] || '#475569'};\">\n      ${esc(f.risk_level)}\n    </span>\n    <div style=\"margin-top:6px;font:700 15px Georgia,serif;color:#0F172A;\">${esc(f.title)}</div>\n    <div style=\"margin-top:4px;font:400 14px/1.5 Arial,sans-serif;color:#475569;\">${esc(f.description)}</div>\n  </td></tr>`).join('');\n\nconst html = `\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#F7F9FC;padding:32px 0;\">\n <tr><td align=\"center\">\n  <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;\">\n   <tr><td style=\"padding:28px 32px;border-bottom:1px solid #E2E8F0;\">\n     <div style=\"font:700 20px Georgia,serif;color:#1A3B7A;\">ContractCheck</div>\n   </td></tr>\n   <tr><td style=\"padding:28px 32px;\">\n     <div style=\"display:inline-block;padding:5px 12px;border-radius:6px;font:700 12px Arial,sans-serif;color:#fff;background:${color};\">\n       ${risk} RISK\n     </div>\n     <div style=\"margin-top:14px;font:400 14px Arial,sans-serif;color:#64748B;\">${esc(filename)}</div>\n     <div style=\"margin-top:16px;font:400 16px/1.6 Georgia,serif;color:#0F172A;\">${esc(result.summary)}</div>\n   </td></tr>\n   ${top.length ? `<tr><td style=\"padding:0 32px 8px;\">\n     <div style=\"font:700 12px Arial,sans-serif;letter-spacing:.08em;color:#94A3B8;\">\n       TOP FINDINGS${flags.length > top.length ? ` (${top.length} of ${flags.length})` : ''}\n     </div>\n     <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">${flagRows}</table>\n   </td></tr>` : ''}\n   <tr><td style=\"padding:24px 32px 32px;\">\n     <a href=\"${link}\" style=\"display:inline-block;padding:12px 22px;border-radius:8px;background:#1A3B7A;\n        color:#fff;font:700 14px Arial,sans-serif;text-decoration:none;\">View the full analysis</a>\n     <div style=\"margin-top:16px;font:400 12px/1.5 Arial,sans-serif;color:#94A3B8;\">\n       Anyone with this link can view the analysis. This is not legal advice.\n     </div>\n   </td></tr>\n  </table>\n </td></tr>\n</table>`;\n\nconst text = [\n  `${risk} RISK — ${filename}`, '',\n  result.summary, '',\n  ...top.map((f, i) => `${i + 1}. [${f.risk_level}] ${f.title}\\n   ${f.description}`),\n  '', `Full analysis: ${link}`,\n  '', 'Anyone with this link can view the analysis. This is not legal advice.'\n].join('\\n');\n\nreturn [{ json: { to: email, subject: `${risk} risk found in ${filename}`, html, text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        352
+      ],
+      "id": "881a2453-1dcc-4f82-9fff-d1f893adc7ba",
+      "name": "Build Email"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        352
+      ],
+      "id": "d5e32072-cb51-43fe-ae7d-8265bb163c60",
+      "name": "Send Email",
+      "webhookId": "9084585f-978e-4b7b-a5c0-cde207295b3b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "puYBkwXFQmdgXqxS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Contract Review Agent\n## PDF in, structured risk analysis out. RAG grounds every finding in real clause text.\n\n**Ingest** Webhook returns the contract ID immediately, then stores the PDF and extracts text\n**Index** 800-word chunks, 150 overlap, embedded into Supabase pgvector\n**Retrieve** 8 standard contract questions matched by cosine similarity, top 20 chunks kept\n**Analyse** Claude returns strict JSON: flags, confidence scores, key terms, questions to ask\n**Deliver** Email summary with a permalink to the full analysis",
+        "height": 720,
+        "width": 2896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "13b6b34a-784c-4f65-a428-5bf873b782a2",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Contract Upload": {
+      "main": [
+        [
+          {
+            "node": "Create Contract Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Contract Record": {
+      "main": [
+        [
+          {
+            "node": "Return Contract ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Contract ID": {
+      "main": [
+        [
+          {
+            "node": "Restore Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to Storage": {
+      "main": [
+        [
+          {
+            "node": "Reattach Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Chunk Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Text": {
+      "main": [
+        [
+          {
+            "node": "Embed Chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Chunk": {
+      "main": [
+        [
+          {
+            "node": "Insert Chunk to pgvector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Chunk to pgvector": {
+      "main": [
+        [
+          {
+            "node": "Define Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Question": {
+      "main": [
+        [
+          {
+            "node": "Vector Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define Questions": {
+      "main": [
+        [
+          {
+            "node": "Embed Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Search": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Context": {
+      "main": [
+        [
+          {
+            "node": "Claude Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Response": {
+      "main": [
+        [
+          {
+            "node": "Store Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Results": {
+      "main": [
+        [
+          {
+            "node": "Update Contract Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reattach Binary": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Contract Status": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "64b574c5-cc36-42b3-9da3-d14d7e9d3530",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "738e77aea376f0c54bf808b00a3596be5eb3d88f77c682e03225ca40cc195d82"
+  },
+  "nodeGroups": [],
+  "id": "pBEv71AEIUNquy86",
+  "tags": []
+}
