@@ -1,7 +1,7 @@
 # LinkedIn Content OS
 Built by Damilola Akinbobola, MUST Company Quest Submission
 
-An n8n workflow that takes a topic or URL as input and returns a scored, email-delivered LinkedIn post draft in under two minutes.
+An n8n workflow that takes a topic or URL as input and returns a scored and email-delivered LinkedIn post draft in under two minutes.
 
 ---
 
