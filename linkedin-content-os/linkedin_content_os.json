@@ -1,0 +1,766 @@
+﻿{
+  "name": "LinkedIn Content OS",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Content OS",
+        "formDescription": "Generate a LinkedIn post draft with quality scoring.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Planned"
+                  },
+                  {
+                    "option": "New Build"
+                  },
+                  {
+                    "option": "Discovery"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Topic or URL",
+              "placeholder": "Enter a topic, or paste a URL for Discovery mode",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldType": "textarea",
+              "placeholder": "Tone, angle, specific points to hit (optional)"
+            },
+            {
+              "fieldLabel": "Generate image?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Upload image",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.jpeg,.png,.webp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f785c75-e946-4dd1-8feb-0df098f98753",
+      "name": "Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1024,
+        1392
+      ],
+      "webhookId": "2385cb1c-a371-43e6-9c9b-5009ae7739f5"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Mode'] }}",
+                    "rightValue": "Planned",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Planned"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Mode'] }}",
+                    "rightValue": "New Build",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New Build"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Mode'] }}",
+                    "rightValue": "Discovery",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Discovery"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "35395be6-de66-43d8-b1eb-db22d54753ee",
+      "name": "Mode Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -800,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    systemPrompt: 'You are a LinkedIn ghostwriter for Damilola Akinbobola, founder of Automates It. He is an AI automation engineer who builds and ships production AI systems for service businesses. Write in first person. Voice: direct, specific, grounded in real experience. No em dashes. No hashtags. No corporate language. Under 250 words. Open with a hook that stops a scroll on its own. End with a question or a clear prompt for response.',\n    userMessage: 'Write a LinkedIn post about: ' + d['Topic or URL'] + (d['Notes'] ? '\\n\\nAdditional notes: ' + d['Notes'] : '') + '\\n\\nReturn only the post text. No preamble, no intro line, no dashes.'\n  }\n}];"
+      },
+      "id": "2065451d-2f8f-4fa1-aa36-4febd651181b",
+      "name": "Prepare Planned Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    systemPrompt: 'You are a LinkedIn ghostwriter for Damilola Akinbobola, founder of Automates It. He is an AI automation engineer. Write a build announcement post in first person. Lead with the problem the thing solves, not its features. If possible, show before vs after with real numbers. End with a question. No em dashes. No hashtags. No hype language. Under 250 words.',\n    userMessage: 'Write a LinkedIn build announcement about: ' + d['Topic or URL'] + (d['Notes'] ? '\\n\\nAdditional notes: ' + d['Notes'] : '') + '\\n\\nReturn only the post text. No preamble, no intro line, no dashes.'\n  }\n}];"
+      },
+      "id": "63a79a4d-ffee-4edd-bff4-a5e410e79ad5",
+      "name": "Prepare New Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['Topic or URL'] }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "7ad85cc2-fb85-42db-a938-0c8501d052a8",
+      "name": "Fetch URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -576,
+        1584
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n// data is the raw HTML/text from the URL fetch\nconst sourceContent = d.data ? d.data.substring(0, 3000) : d['Topic or URL'];\nreturn [{\n  json: {\n    ...d,\n    sourceContent,\n    systemPrompt: 'You are a LinkedIn ghostwriter for Damilola Akinbobola, founder of Automates It. He is an AI automation engineer. Write a post that engages with, extends, or pushes back on an idea from a source. Credit the source naturally in the post text. Write in first person. No em dashes. No hashtags. Under 250 words. End with a question.',\n    userMessage: 'Write a LinkedIn post based on this source content:\\n\\n' + sourceContent + (d['Notes'] ? '\\n\\nAdditional notes: ' + d['Notes'] : '') + '\\n\\nReturn only the post text. No preamble, no intro line, no dashes.'\n  }\n}];"
+      },
+      "id": "93311fad-c688-41f7-adbf-bb455f91e767",
+      "name": "Prepare Discovery Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        1584
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: 'claude-sonnet-5', max_tokens: 800, system: $json.systemPrompt, messages: [{ role: 'user', content: $json.userMessage }] }) }}",
+        "options": {}
+      },
+      "id": "5882e3d3-3c83-4c62-a581-4ba623395186",
+      "name": "Claude Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -128,
+        1392
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "OcPfmNs0Kj7SnjCD",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiResponse = $input.first().json;\nconst draftText = apiResponse.content?.[0]?.text || '';\n\n// Pull form data back from the Form Trigger node (always accessible regardless of which mode path ran)\nconst formData = $('Form Trigger').first().json;\n\nif (!draftText) {\n  throw new Error('Claude returned an empty draft. Check your API key and model name.');\n}\n\nreturn [{\n  json: {\n    ...formData,\n    draftText,\n    draftWordCount: draftText.split(/\\s+/).length\n  }\n}];"
+      },
+      "id": "9b687e03-0b5b-42e9-9fd7-63c684fd3227",
+      "name": "Extract Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 300, system: 'You are a LinkedIn content quality evaluator. Score the post on exactly 4 dimensions (1-5 each). Return ONLY valid JSON with no extra text:\\n{\\n  \"hookStrength\": <1-5>,\\n  \"clarity\": <1-5>,\\n  \"cta\": <1-5>,\\n  \"readTime\": <1-5>,\\n  \"total\": <sum of all four>,\\n  \"notes\": \"<one sentence: the single biggest improvement needed>\"\\n}\\n\\nScoring guide:\\nhookStrength: 5 = line 1 alone would stop a scroll; 1 = generic opener\\nclarity: 5 = the point is clear within 2 sentences; 1 = unclear what the post is about\\ncta: 5 = ends with a strong question or clear action; 1 = no ending prompt\\nreadTime: 5 = tight, no wasted words, under 60 seconds to read; 1 = padded or overlong', messages: [{ role: 'user', content: 'Score this LinkedIn post:\\n\\n' + $json.draftText }] }) }}",
+        "options": {}
+      },
+      "id": "1c85eaf1-6b1b-4d89-bbff-bbc539199065",
+      "name": "Claude Score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        1392
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "OcPfmNs0Kj7SnjCD",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiResponse = $input.first().json;\nconst rawScore = apiResponse.content?.[0]?.text || '{}';\n\nlet scoreData = {};\ntry {\n  scoreData = JSON.parse(rawScore);\n} catch (e) {\n  // Claude sometimes wraps JSON in markdown fences â€” strip them\n  const match = rawScore.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    try { scoreData = JSON.parse(match[0]); } catch (e2) {\n      scoreData = { hookStrength: 0, clarity: 0, cta: 0, readTime: 0, total: 0, notes: 'Score parsing failed' };\n    }\n  }\n}\n\n// Re-attach form data\nconst formData = $('Form Trigger').first().json;\nconst draftText = $('Extract Draft').first().json.draftText;\n\nreturn [{\n  json: {\n    ...formData,\n    draftText,\n    score: scoreData,\n    scoreTotal: scoreData.total || 0,\n    scoreNotes: scoreData.notes || ''\n  }\n}];"
+      },
+      "id": "65d9afbf-f2d1-413e-b5e8-de2b701ba15a",
+      "name": "Parse Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.scoreTotal }}",
+              "rightValue": 14,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "id": "5b7328d2-95d3-4448-a372-8a6dfa70eb45"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7acd4312-7c52-4557-893d-cd85f48bf00f",
+      "name": "Score Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        768,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n\n// Binary gets dropped through Code nodes â€” pull it directly from Form Trigger\nconst binary = $('Form Trigger').first().binary || {};\n\nconst hasUploadedImage = !!binary['Upload_image'];\nconst wantsGeneration = d['Generate image?'] === 'Yes';\n\nconst imageAction = hasUploadedImage ? 'use_upload' : (wantsGeneration ? 'generate' : 'none');\n\nreturn [{\n  json: {\n    ...d,\n    imageAction,\n    hasUploadedImage,\n    shouldGenerateImage: imageAction === 'generate'\n  },\n  binary\n}];"
+      },
+      "id": "a7de594f-1c22-4cba-aef9-b8f5ac931caf",
+      "name": "Image Router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.shouldGenerateImage }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26481c63-4844-4e15-8d71-54585d886ce8",
+      "name": "Image Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REPLACE_WITH_OPENAI_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: 'gpt-image-1', prompt: 'LinkedIn post visual for an AI automation engineer. Topic: ' + $json['Topic or URL'].substring(0, 150) + '. Style: clean, minimal, professional, abstract, no text in image, light neutral background, digital technology feel.', n: 1, size: '1024x1024' }) }}",
+        "options": {}
+      },
+      "id": "3063c0e2-96af-4445-af19-84d924884c75",
+      "name": "Generate Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1456,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n\n// Pull binary from Image Router (which re-attached it from Form Trigger)\nconst binary = $input.first().binary || {};\n\nlet imageUrl = null;\nlet imageNote = 'None';\n\nif (d.data?.[0]?.url) {\n  imageUrl = d.data[0].url;\n  imageNote = 'AI-generated (gpt-image-1): ' + imageUrl;\n} else if (d.data?.[0]?.b64_json) {\n  imageUrl = 'data:image/png;base64,' + d.data[0].b64_json;\n  imageNote = 'AI-generated (gpt-image-1): base64 image included in output';\n} else if (binary['Upload_image']) {\n  imageNote = 'Uploaded image attached â€” filename: ' + (binary['Upload_image'].fileName || 'unknown');\n}\n\nconst scoreTotal = d.scoreTotal || $('Parse Score').first().json.scoreTotal || 0;\nconst scoreLabel = scoreTotal >= 18 ? 'Excellent' : scoreTotal >= 14 ? 'Good - ready to post' : 'Needs revision';\nconst score = d.score || $('Parse Score').first().json.score || {};\n\nconst output = {\n  status: 'SUCCESS',\n  post: d.draftText,\n  score: {\n    total: scoreTotal + '/20',\n    label: scoreLabel,\n    hookStrength: score.hookStrength + '/5',\n    clarity: score.clarity + '/5',\n    cta: score.cta + '/5',\n    readTime: score.readTime + '/5',\n    improvementNote: d.scoreNotes || $('Parse Score').first().json.scoreNotes\n  },\n  meta: {\n    mode: d['Mode'],\n    topic: d['Topic or URL'],\n    wordCount: d.draftWordCount,\n    image: imageNote,\n    imageUrl,\n    generatedAt: new Date().toISOString()\n  }\n};\n\nconsole.log('=== LINKEDIN CONTENT OS OUTPUT ===');\nconsole.log(JSON.stringify(output, null, 2));\nconsole.log('=== POST TEXT ===');\nconsole.log(d.draftText);\n\nreturn [{ json: output, binary }];"
+      },
+      "id": "9f7602e4-6670-4b77-a763-da593770f15a",
+      "name": "Final Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        1312
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n\nconst alert = {\n  status: 'LOW_SCORE_FLAGGED',\n  message: 'Post scored below threshold (14/20). Review and regenerate.',\n  scoreTotal: (d.scoreTotal || 0) + '/20',\n  improvementNote: d.scoreNotes,\n  draftText: d.draftText,\n  meta: {\n    mode: d['Mode'],\n    topic: d['Topic or URL'],\n    flaggedAt: new Date().toISOString()\n  }\n};\n\nconsole.log('=== LOW SCORE ALERT ===');\nconsole.log(JSON.stringify(alert, null, 2));\n\nreturn [{ json: alert }];"
+      },
+      "id": "a65a2a61-7e5d-4210-89d7-3221b223c79b",
+      "name": "Low Score Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL_HERE",
+        "subject": "=âš  LinkedIn Post Needs Revision â€” Score: {{ $json.scoreTotal }} | {{ $json.meta.mode }}",
+        "message": "=<h2>Post Flagged for Revision</h2>  <p>This post scored below the quality threshold and needs work before posting.</p>  <p><strong>Mode:</strong> {{ $json.meta.mode }}<br> <strong>Topic:</strong> {{ $json.meta.topic }}<br> <strong>Score:</strong> {{ $json.scoreTotal }}/20<br> <strong>Flagged at:</strong> {{ $json.meta.flaggedAt }}</p>  <hr>  <h3>What to Improve</h3> <p style=\"background:#fff3cd;padding:12px;border-radius:6px;\">{{ $json.improvementNote }}</p>  <hr>  <h3>Draft (needs revision)</h3> <pre style=\"background:#f5f5f5;padding:16px;border-radius:6px;white-space:pre-wrap;font-family:sans-serif;font-size:14px;\">{{ $json.draftText }}</pre>  <hr> <p style=\"color:#888;font-size:12px;\">Generated by LinkedIn Content OS â€” revision required before posting</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        1488
+      ],
+      "id": "0310ebb8-fc0f-47da-aaa3-79260e79dca4",
+      "name": "Send Email (Low Score)",
+      "webhookId": "624e315e-02b4-4a82-a7d5-7e722f67f7b5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Vo5oqQOTbiTCVipP",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst binary = $('Form Trigger').first().binary || {};\n\nlet imageSection = '';\nlet outputBinary = {};\n\nif (d.meta.imageUrl && d.meta.imageUrl.startsWith('data:')) {\n  const base64Data = d.meta.imageUrl.split(',')[1];\n  outputBinary['attachment'] = {\n    data: base64Data,\n    mimeType: 'image/png',\n    fileName: 'linkedin-post-image.png',\n    fileExtension: 'png'\n  };\n  imageSection = `<hr><p style=\"background:#f0f4ff;padding:12px;border-radius:6px;\"><strong>Image:</strong> AI-generated image attached to this email.</p>`;\n} else if (d.meta.imageUrl) {\n  imageSection = `<hr><h3>Generated Image</h3><img src=\"${d.meta.imageUrl}\" style=\"max-width:100%;border-radius:6px;\" />`;\n} else if (binary['Upload_image']) {\n  outputBinary['attachment'] = binary['Upload_image'];\n  const upload = binary['Upload_image'];\n  const sizeText = upload.fileName.split('.').pop().toUpperCase() + ' file';\n  imageSection = `<hr><p style=\"background:#f0f4ff;padding:12px;border-radius:6px;\"><strong>Image:</strong> Your uploaded file <strong>${upload.fileName}</strong> (${sizeText}) is attached to this email.</p>`;\n}\n\nconst hasAttachment = Object.keys(outputBinary).length > 0;\n\nreturn [{\n  json: {\n    ...d,\n    emailImageSection: imageSection,\n    hasAttachment\n  },\n  binary: outputBinary\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        1312
+      ],
+      "id": "58d56ea8-8c37-432b-8921-37fc796e8951",
+      "name": "Prepare Email Body"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL_HERE",
+        "subject": "=LinkedIn Post Ready â€” {{ $json.meta.mode }} | Score: {{ $json.score.total }}",
+        "message": "=<h2>Your LinkedIn Post is Ready</h2>\n\n<p><strong>Mode:</strong> {{ $json.meta.mode }}<br>\n<strong>Topic:</strong> {{ $json.meta.topic }}<br>\n<strong>Score:</strong> {{ $json.score.total }} â€” {{ $json.score.label }}<br>\n<strong>Generated:</strong> {{ $json.meta.generatedAt }}</p>\n\n<hr>\n\n<h3>Post Text (copy this)</h3>\n<pre style=\"background:#f5f5f5;padding:16px;border-radius:6px;white-space:pre-wrap;font-family:sans-serif;font-size:14px;\">{{ $json.post }}</pre>\n\n<hr>\n\n<h3>Quality Score Breakdown</h3>\n<table style=\"border-collapse:collapse;width:100%;\">\n  <tr><td style=\"padding:6px;border:1px solid #ddd;\"><strong>Hook Strength</strong></td><td style=\"padding:6px;border:1px solid #ddd;\">{{ $json.score.hookStrength }}</td></tr>\n  <tr><td style=\"padding:6px;border:1px solid #ddd;\"><strong>Clarity</strong></td><td style=\"padding:6px;border:1px solid #ddd;\">{{ $json.score.clarity }}</td></tr>\n  <tr><td style=\"padding:6px;border:1px solid #ddd;\"><strong>CTA</strong></td><td style=\"padding:6px;border:1px solid #ddd;\">{{ $json.score.cta }}</td></tr>\n  <tr><td style=\"padding:6px;border:1px solid #ddd;\"><strong>Read Time</strong></td><td style=\"padding:6px;border:1px solid #ddd;\">{{ $json.score.readTime }}</td></tr>\n</table>\n\n<p><strong>Improvement note:</strong> {{ $json.score.improvementNote }}</p>\n\n{{ $json.emailImageSection }}\n\n<hr>\n<p style=\"color:#888;font-size:12px;\">Generated by LinkedIn Content OS</p>",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "attachment"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2096,
+        1312
+      ],
+      "id": "0ecc9b73-c07b-489e-99df-1b043a417be1",
+      "name": "Send Email (Ready)",
+      "webhookId": "f7da10c8-f418-408c-b85b-1a1006f3bf69",
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Vo5oqQOTbiTCVipP",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mode Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode Router": {
+      "main": [
+        [
+          {
+            "node": "Prepare Planned Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare New Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Planned Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare New Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch URL": {
+      "main": [
+        [
+          {
+            "node": "Prepare Discovery Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Discovery Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Draft": {
+      "main": [
+        [
+          {
+            "node": "Extract Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Draft": {
+      "main": [
+        [
+          {
+            "node": "Claude Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Score": {
+      "main": [
+        [
+          {
+            "node": "Parse Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Score": {
+      "main": [
+        [
+          {
+            "node": "Score Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Check": {
+      "main": [
+        [
+          {
+            "node": "Image Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Low Score Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Router": {
+      "main": [
+        [
+          {
+            "node": "Image Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Check": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Output": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low Score Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Low Score)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Body": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Ready)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "568c7ffe-a502-4fe4-bade-d751f7069627",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "642f2b3e04ba7a95ce3f4be66169da2cd877d923d6590130f18ae47c4c53476b"
+  },
+  "nodeGroups": [],
+  "id": "zjo2tmfnqDs6GdaK",
+  "tags": []
+}
+
