@@ -1,0 +1,3 @@
+client_id,name,email,checklist,received,missing,status,reminders_sent,last_contact,approved,upload_link
+C001,Sarah Okafor,sarah@example.com,"P60, Bank statements, Rental income summary",,"P60, Bank statements, Rental income summary",,0,,FALSE,
+C002,James Whitfield,james@example.com,"P60, Pension statement",,"P60, Pension statement",,0,,FALSE,
